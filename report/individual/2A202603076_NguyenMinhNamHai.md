@@ -1,7 +1,5 @@
 # Báo cáo Day 14 — Nguyễn Minh Nam Hải — 2A202603076
 
-> Sao chép file này thành `report/individual/<MSSV>_<HoTen>.md` (không dấu), ví dụ `2A20260000_NguyenVanAn.md`.
-
 - Mã học viên dùng với `--student`: `2A202603076`
 - `seed_tag` trong `frames_A.txt`: `393590736f`
 
@@ -16,30 +14,39 @@ Ghi **trước** khi chạy `scripts/pp_sweep.py`, rồi commit và push ngay (l
 
 | Cấu hình | Xóa | Thêm | Sửa | Chi phí |
 |---|---:|---:|---:|---:|
-| Gốc | | | | |
-| `best_config.json` | | | | |
+| Gốc | 28 | 11 | 4 | 21,4 |
+| `best_config.json` | 13 | 15 | 3 | 20,4 |
 
-- Tham số đã đổi trong `best_config.json`: ...
-- Kết quả leave-one-out (dán các dòng `scripts/pp_sweep.py` in ra): ...
-- Cấu hình có ổn định trên từng frame không? Vì sao tôi vẫn chọn (hoặc không chọn) nó: ...
+- Tham số đã đổi trong `best_config.json`: `score_thr` → 0,4 (`min_points` giữ 0; sweep `score_thr` 0,1–0,5 × `min_points` 0/5/10).
+- Kết quả leave-one-out:
+
+```
+s03f12: cấu hình chọn {'score_thr': 0.1, 'min_points': 10} → 9.2 (tốt nhất có thể 6.7)
+s04f11: cấu hình chọn {'score_thr': 0.3, 'min_points': 0} → 6.2 (tốt nhất có thể 4.6)
+s05f13: cấu hình chọn {'score_thr': 0.4, 'min_points': 0} → 8.2 (tốt nhất có thể 6.8)
+```
+
+- Không ổn định: mỗi lần bỏ 1 frame lại chọn cấu hình khác, và s05f13 tệ hơn gốc (6,8 → 8,2). Vẫn chọn 0,4 vì tổng 3 frame thấp nhất, nhưng chỉ lợi 1 điểm (5%), dễ là nhiễu.
 
 ## 3. Trước/sau (bước 8)
 
-![so sánh](../../d14_<ID>/compare/<frame>.jpg)
+![so sánh](../../d14_2A202603076/compare/s04f11.jpg)
 
-- `scripts/pp_compare.py` báo giảm (hoặc tăng) ...% công sửa trên tập A.
-- Dự đoán ở mục 1 đúng hay sai? Giải thích bằng số box xóa/thêm/sửa: ...
+- `scripts/pp_compare.py` báo giảm 5% (21,4 → 20,4).
+- Dự đoán đúng: xóa −15 hộp (−4,5) nhưng thêm +4 vật (+4,0) do ngưỡng 0,4 lọc mất cả xe/người thật điểm thấp. s04f11: hộp đỏ trên bồn cây biến mất, 2 xe thật thành sót; s05f13 tăng 6,8 → 8,2.
 
 ## 4. Tập B
 
-Số đo từ `scripts/pp_prelabel.py --frames d14_<ID>/frames_B.txt --config d14_<ID>/best_config.json --gt d14_<ID>/ref_B.json`:
+Số đo từ `scripts/pp_prelabel.py --frames d14_2A202603076/frames_B.txt --config d14_2A202603076/best_config.json --gt d14_2A202603076/ref_B.json`:
 
 | Xóa | Thêm | Sửa | Chi phí |
 |---:|---:|---:|---:|
-| | | | |
+| 101 | 38 | 3 | 69,8 |
 
-- Loại box tốn công sửa nhất ở tập B: ...
+- Loại box tốn công sửa nhất ở tập B: vật bị sót (38 × 1,0 = 38 điểm, 54%) — chủ yếu Pedestrian/Cyclist ở vạch qua đường và Bus/Truck/van mà model không có lớp. Kế đến là Car thừa trên bồn cây, hàng rào, xe mình (101 × 0,3 = 30,3).
 
 ## 5. Giới hạn
 
-- Nêu ít nhất 2 giới hạn (ví dụ: chỉ 3 frame tune; model KITTI không có Truck/Bus; chi phí là công thức, chưa phải thời gian sửa thật): ...
+- Chỉ tune trên 3 frame; leave-one-out cho thấy cấu hình không ổn định nên kết quả khó chuyển sang tập B.
+- Model KITTI không có Truck/Bus: xe lớn luôn bị sót hoặc gán Car, tune ngưỡng không sửa được.
+- Chi phí là công thức (0,3/1,0/0,5, khớp IoU BEV ≥ 0,3), chưa phải thời gian sửa thật; lỗi yaw/đáy lơ lửng có IoU vẫn ≥ 0,3 nên không bị tính.
